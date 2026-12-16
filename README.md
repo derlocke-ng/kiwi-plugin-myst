@@ -13,6 +13,10 @@ kiwi-plugin-vpn.)
 Mysterium needs a **registered consumer identity** (free to create; connecting
 spends a small balance).
 
+> [!NOTE]
+> Made with the help of AI (Anthropic's Claude, GitHub Copilot) and tested before every release.
+> Mistakes can still happen: please [tell us](https://github.com/derlocke-ng/kiwi-plugin-myst/issues).
+
 ## Install
 
 ```sh
