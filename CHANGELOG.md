@@ -6,6 +6,8 @@ latest tag matching `^v?[0-9]+(\.[0-9]+){0,3}$`.
 
 ## [Unreleased]
 
+- The images are built and tested on 64-bit ARM in CI as well.
+
 ## [0.7.0] - 2026-12-18
 
 - **The node image is built FROM Mysterium's release 1.43.0, pinned by
