@@ -6,6 +6,10 @@ latest tag matching `^v?[0-9]+(\.[0-9]+){0,3}$`.
 
 ## [Unreleased]
 
+- **The node image is built FROM Mysterium's release 1.43.0, pinned by
+  digest**, instead of `latest`. `tools/refresh-pins.sh` shows newer releases.
+  Workflow actions are pinned to commit SHAs.
+
 - The adapter image, both its stages, is based on Alpine 3.25. Alpine 3.20 is supported only on request
   since 1 April 2026.
 - The microsocks commit check is unchanged.

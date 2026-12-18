@@ -2,7 +2,9 @@
 # FROM the official Mysterium node so the client and its dependencies are present;
 # a thin entrypoint starts the node and brings a consumer connection up.
 # Built by `kiwi-proxy module setup mysterium` as kiwi-proxy/mysterium:latest.
-FROM docker.io/mysteriumnetwork/myst:latest
+# Pinned to a release by digest (tools/refresh-pins.sh shows newer ones; a
+# newer node is taken only after a run on the dev VM).
+FROM docker.io/mysteriumnetwork/myst:1.43.0-alpine@sha256:021b062dabf994a71dbf32ea9d67e58794f7deba998fff5da921b7165f4dbf53
 
 # The entrypoint drives the node's local API: curl for PUT/DELETE (busybox wget
 # cannot), jq to read the answers.

@@ -24,7 +24,8 @@ kiwi install kiwi-plugin-myst
 kiwi-proxy module setup mysterium    # builds kiwi-proxy/mysterium:latest and the adapter
 ```
 
-Both images are built locally: the node image is `FROM mysteriumnetwork/myst` with a thin
+Both images are built locally: the node image is `FROM mysteriumnetwork/myst`, a release
+pinned by digest (`tools/refresh-pins.sh` shows newer ones), with a thin
 entrypoint that starts the node and brings a consumer connection up; the adapter is
 `alpine + microsocks`.
 
