@@ -6,6 +6,10 @@ latest tag matching `^v?[0-9]+(\.[0-9]+){0,3}$`.
 
 ## [Unreleased]
 
+- The adapter image, both its stages, is based on Alpine 3.25. Alpine 3.20 is supported only on request
+  since 1 April 2026.
+- The microsocks commit check is unchanged.
+
 ## [0.6.2] - 2026-11-20
 
 - README: wallets are under Preferences → Modules → Wallets…, and an exit's
