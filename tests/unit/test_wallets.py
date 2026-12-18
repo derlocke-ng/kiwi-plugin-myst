@@ -53,7 +53,7 @@ def test_a_setup_from_0_5_is_read_as_its_first_wallet(provider, ctx):
     assert provider.configured(ctx) == f"identity 0x{A}"
 
 
-def test_an_exit_picks_a_wallet_and_gets_a_node_of_that_wallet(two, ctx):
+def test_an_exit_picks_a_wallet_and_gets_a_node_of_that_wallet(two, ctx, no_secrets):
     assert two.account_of(ctx, {}) == f"0x{A}", "the first wallet when none is chosen"
     assert two.account_of(ctx, {"wallet": "Spare"}) == f"0x{B}"
     assert two.account_of(ctx, {"wallet": B[:6]}) == f"0x{B}"

@@ -25,7 +25,7 @@ def test_image_is_the_locally_built_name(ctx):
     assert ctx.image == "kiwi-proxy/mysterium:latest"
 
 
-def test_tunnel_spec_mounts_identity_and_has_tun(provider, ctx):
+def test_tunnel_spec_mounts_identity_and_has_tun(provider, ctx, no_secrets):
     spec = provider.tunnel_spec(ctx, lease="0xprovider")
     assert spec.network == "kf-providers"
     assert spec.image == "kiwi-proxy/mysterium:latest"
@@ -49,7 +49,7 @@ def test_container_names(ctx):
     assert ctx.adapter_name("x") == paths.provider_container_name("mysterium-adapter", "x")
 
 
-def test_tunnel_runs_as_container_root_for_the_tun_device(provider, ctx):
+def test_tunnel_runs_as_container_root_for_the_tun_device(provider, ctx, no_secrets):
     assert provider.tunnel_spec(ctx, lease="0xp").userns is None
 
 
@@ -233,6 +233,8 @@ def test_up_refuses_a_second_provider_while_an_exit_uses_the_first(provider, ctx
         return []
 
     monkeypatch.setattr(podman, "ps", ps)
+    monkeypatch.setattr(podman, "is_running", lambda name: False)  # no wallet task running
+    monkeypatch.setattr(type(provider), "_ensure_image", lambda self, ctx: None)  # see test_image_*
     monkeypatch.setattr(
         TunnelProvider, "up", lambda self, ctx, *, lease=None, country=None: ("up", lease)
     )
@@ -253,6 +255,8 @@ def test_up_replaces_an_idle_node_on_another_provider(provider, ctx, monkeypatch
         return []  # no gateway exits through it any more
 
     monkeypatch.setattr(podman, "ps", ps)
+    monkeypatch.setattr(podman, "is_running", lambda name: False)  # no wallet task running
+    monkeypatch.setattr(type(provider), "_ensure_image", lambda self, ctx: None)  # see test_image_*
     monkeypatch.setattr(
         type(provider), "down", lambda self, ctx, *, lease=None: downed.append(lease)
     )
@@ -347,3 +351,54 @@ def test_snapshots_leave_out_what_the_module_rebuilds():
     from module.provider import PROVIDER
 
     assert "myst/mainnet" in PROVIDER.snapshot_exclude
+
+
+# ------------------------------------------------------------- image freshness
+def _image_fakes(monkeypatch, provider, *, exists, label):
+    """podman's image questions answered by the test; builds recorded."""
+    import subprocess
+
+    from kiwi_proxy import podman
+
+    built = []
+    monkeypatch.setattr(podman, "image_exists", lambda image: exists)
+
+    def run(args, *, check=True, timeout=120):
+        assert args[:2] == ["image", "inspect"], f"unexpected podman {args}"
+        return subprocess.CompletedProcess(args, 0 if exists else 125, label, "")
+
+    monkeypatch.setattr(podman, "_run", run)
+    monkeypatch.setattr(type(provider), "setup", lambda self, ctx: built.append(ctx.image))
+    return built
+
+
+def test_image_missing_is_built(provider, ctx, monkeypatch):
+    built = _image_fakes(monkeypatch, provider, exists=False, label="")
+    provider._ensure_image(ctx)
+    assert built == ["kiwi-proxy/mysterium:latest"]
+
+
+def test_image_from_this_module_is_kept(module, provider, ctx, monkeypatch):
+    current = module.source_hash(ctx.containerfile("tunnel").parent)
+    built = _image_fakes(monkeypatch, provider, exists=True, label=current + "\n")
+    provider._ensure_image(ctx)
+    assert built == []
+
+
+def test_image_from_an_older_module_is_rebuilt(provider, ctx, monkeypatch):
+    built = _image_fakes(monkeypatch, provider, exists=True, label="0" * 64)
+    provider._ensure_image(ctx)
+    assert built == ["kiwi-proxy/mysterium:latest"]
+
+
+def test_image_that_cannot_be_built_says_how_to_retry(provider, ctx, monkeypatch):
+    from kiwi_proxy.providers.base import ProviderError
+
+    _image_fakes(monkeypatch, provider, exists=False, label="")
+
+    def fail(self, ctx):
+        raise RuntimeError("no network")
+
+    monkeypatch.setattr(type(provider), "setup", fail)
+    with pytest.raises(ProviderError, match="kiwi-proxy module setup mysterium"):
+        provider._ensure_image(ctx)
